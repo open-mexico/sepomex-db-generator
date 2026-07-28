@@ -80,8 +80,7 @@ def test_guardar_db_postal_crea_indices(tmp_path):
         assert colonias_index_meta["idx_colonia_codigo_id"] == 1
 
         cursor.execute("PRAGMA index_list('municipios');")
-        municipios_index_meta = {fila[1]: fila[2]
-                                 for fila in cursor.fetchall()}
+        municipios_index_meta = {fila[1]: fila[2] for fila in cursor.fetchall()}
         assert municipios_index_meta["idx_municipio_uid"] == 1
 
         cursor.execute(
@@ -145,8 +144,7 @@ def test_guardar_db_geo_actualiza_por_codigo_postal(tmp_path):
         json.dump(datos_geojson, f)
 
     # Ejecutamos
-    guardar_db_geo(estados, municipios, colonias,
-                   str(ruta_db), str(ruta_geojson_dir))
+    guardar_db_geo(estados, municipios, colonias, str(ruta_db), str(ruta_geojson_dir))
 
     # Verificamos
     with sqlite3.connect(ruta_db) as conn:
@@ -170,8 +168,7 @@ def test_guardar_db_geo_actualiza_por_codigo_postal(tmp_path):
         assert colonias_index_meta["idx_colonia_codigo_id"] == 1
 
         cursor.execute("PRAGMA index_list('municipios');")
-        municipios_index_meta = {fila[1]: fila[2]
-                                 for fila in cursor.fetchall()}
+        municipios_index_meta = {fila[1]: fila[2] for fila in cursor.fetchall()}
         assert municipios_index_meta["idx_municipio_uid"] == 1
 
         cursor.execute(
@@ -212,8 +209,7 @@ def test_guardar_db_geo_actualiza_por_codigo_postal(tmp_path):
         assert len(resultados) == 2, "Deben existir dos colonias con este CP"
 
         codigo_ids = {fila[1] for fila in resultados}
-        assert codigo_ids == {"0120049_colonia_centro",
-                              "0120049_barrio_de_san_marcos"}
+        assert codigo_ids == {"0120049_colonia_centro", "0120049_barrio_de_san_marcos"}
 
         for fila in resultados:
             (
@@ -281,8 +277,7 @@ def test_guardar_db_geo_no_pierde_bbox_si_hay_duplicados_incompletos(tmp_path):
     with open(archivo_falso, "w", encoding="utf-8") as f:
         json.dump(datos_geojson, f)
 
-    guardar_db_geo(estados, municipios, colonias,
-                   str(ruta_db), str(ruta_geojson_dir))
+    guardar_db_geo(estados, municipios, colonias, str(ruta_db), str(ruta_geojson_dir))
 
     with sqlite3.connect(ruta_db) as conn:
         cursor = conn.cursor()
@@ -369,8 +364,7 @@ def test_guardar_db_geo_log_errores_en_flujo_completo(tmp_path):
         ignore_index=True,
     )
 
-    guardar_db_geo(estados, municipios, colonias_extendidas,
-                   str(ruta_db), str(ruta_geojson_dir))
+    guardar_db_geo(estados, municipios, colonias_extendidas, str(ruta_db), str(ruta_geojson_dir))
 
     # El log debe existir en el mismo directorio que la BD
     ruta_output_dir = ruta_db.parent

@@ -6,8 +6,8 @@ repo_name: open-mexico/sepomex-db-generator
 theme:
   name: material
 nav:
-  - Home: docs/index.md
-  - Notebook Guide: docs/nb_guide.md
+  - Home: index.md
+  - Notebook Guide: nb_guide.md
 plugins:
   - search
   - mkdocstrings:

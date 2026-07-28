@@ -246,8 +246,7 @@ def guardar_db_geo(
             chunksize=10_000,
         )
 
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_colonia_codigo ON colonias(codigo);")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_colonia_codigo ON colonias(codigo);")
 
         cursor = conn.cursor()
         geojson_files = sorted(geojson_path.rglob("*.geojson"))
@@ -305,8 +304,7 @@ def guardar_db_geo(
 
                 existing_bbox = existing_payload[1:5]
                 new_bbox = new_payload[1:5]
-                existing_has_bbox = all(
-                    value is not None for value in existing_bbox)
+                existing_has_bbox = all(value is not None for value in existing_bbox)
                 new_has_bbox = all(value is not None for value in new_bbox)
                 if new_has_bbox and not existing_has_bbox:
                     actualizaciones_por_cp[cp_str] = new_payload
@@ -330,8 +328,7 @@ def guardar_db_geo(
 
         cursor.execute("SELECT DISTINCT codigo FROM colonias")
         all_postal_codes = {row[0] for row in cursor.fetchall()}
-        codigos_sin_geometria = all_postal_codes - \
-            set(actualizaciones_por_cp.keys())
+        codigos_sin_geometria = all_postal_codes - set(actualizaciones_por_cp.keys())
         codigos_no_encontrados.update(codigos_sin_geometria)
 
         crear_indices(conn)
@@ -339,12 +336,10 @@ def guardar_db_geo(
         crear_vista_busqueda_colonias(conn, incluir_geometria=True)
         conn.commit()
 
-        LOGGER.info("Injected geometry into %d settlement rows",
-                    total_actualizadas)
+        LOGGER.info("Injected geometry into %d settlement rows", total_actualizadas)
 
         if codigos_no_encontrados:
-            output_dir = output_path.parent if str(
-                output_path.parent) else Path("dist")
+            output_dir = output_path.parent if str(output_path.parent) else Path("dist")
             guardar_errores_en_archivo(codigos_no_encontrados, output_dir)
             LOGGER.warning(
                 "No geometry found for %d postal codes. See %s/db_geo_errores.log",
