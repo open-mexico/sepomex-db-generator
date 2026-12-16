@@ -7,9 +7,11 @@
 [![LinkedIn][linkedin-shield]][linkedin-url]
 
 Pipeline ETL reproducible para descargar, normalizar y cruzar el catalogo oficial de codigos
-postales de Mexico (SEPOMEX) con limites geograficos GeoJSON. Genera dos bases de datos
-SQLite listas para integracion en APIs, busqueda postal y casos de uso geoespacial.
+postales de Mexico (SEPOMEX) con sus limites geograficos oficiales. Genera GeoJSON por entidad
+federativa y dos bases de datos SQLite listas para integracion en APIs, busqueda postal y casos
+de uso geoespacial.
 
+- `dist/geojson/*.geojson`: 32 archivos por entidad compatibles con `mexico-geojson`.
 - `dist/db_postal.sqlite`: base de datos relacional para consultas postales de alto rendimiento.
 - `dist/db_geo.sqlite`: base de datos con geometria GeoJSON, bounding boxes y centroides.
 
@@ -18,9 +20,9 @@ SQLite listas para integracion en APIs, busqueda postal y casos de uso geoespaci
 ## Abstract (English)
 
 `base-datos-postales` is an open-source ETL pipeline that transforms SEPOMEX postal open data
-into two production-ready SQLite databases: a lightweight relational database for fast lookup
-workloads and a geospatial database enriched with GeoJSON polygons, bounding boxes, and
-centroids.
+into 32 state-level GeoJSON files and two production-ready SQLite databases: a lightweight
+relational database for fast lookup workloads and a geospatial database enriched with polygons,
+bounding boxes, and centroids.
 
 The pipeline includes deterministic normalization, duplicate-safe identifiers, optimized SQLite
 batch loading, search-focused indexes, and a geographic coverage audit log for postal codes
@@ -28,9 +30,9 @@ without matching geometry.
 
 ## Resumen (Espanol)
 
-`base-datos-postales` convierte los datos abiertos de SEPOMEX en dos salidas SQLite listas para
-produccion: una version relacional ligera para autocompletado y busqueda, y una version espacial
-con geometria GeoJSON para geocodificacion inversa y analitica territorial.
+`base-datos-postales` convierte los datos abiertos de SEPOMEX en 32 archivos GeoJSON y dos
+salidas SQLite listas para produccion: una version relacional ligera para autocompletado y
+busqueda, y una version espacial para geocodificacion inversa y analitica territorial.
 
 Incluye normalizacion relacional, identificadores estables, carga masiva optimizada con PRAGMAs
 de SQLite, indices de consulta y auditoria automatica de codigos postales sin cobertura
@@ -46,6 +48,9 @@ el uso de snapshots estaticos desactualizados y facilitando su integracion en si
 ## Caracteristicas Principales
 
 - Extraccion automatizada de SEPOMEX desde datos abiertos oficiales.
+- Descarga de los 32 SHP oficiales y cache local reutilizable.
+- Reproyeccion desde Lambert Conformal Conic a WGS84 (`EPSG:4326`).
+- Generacion determinista de GeoJSON por entidad con `d_codigo`, `bbox` y poligono.
 - Normalizacion en tablas relacionales (`estados`, `municipios`, `colonias`) con deduplicacion.
 - Identificadores estables (`codigo_id`, `municipio_uid`) para integridad y joins robustos.
 - Inyeccion de geometria GeoJSON por codigo postal en `db_geo.sqlite`.
@@ -58,20 +63,29 @@ el uso de snapshots estaticos desactualizados y facilitando su integracion en si
 
 ## Fuentes de Datos
 
-1. SEPOMEX open data:
+1. Catalogo postal SEPOMEX:
    https://www.correosdemexico.gob.mx/datosabiertos/cp/cpdescarga.txt
-2. GeoJSON boundaries:
+2. Delimitacion geografica oficial por entidad (SHP):
+   https://www.datos.gob.mx/es/dataset/codigos_postales_entidad_federativa
+3. Formato de salida de referencia:
    https://github.com/open-mexico/mexico-geojson
+
+El catalogo postal de texto no contiene coordenadas. Los poligonos se obtienen de los SHP
+oficiales; el pipeline no intenta inferir geometrias a partir de nombres o codigos postales.
 
 ## Estructura del Repositorio
 
 ```text
 .
-├── datos_geojson/            # GeoJSON polygons per state (input source)
-├── dist/                     # Generated outputs (ignored by git)
+├── datos_geojson/            # Fuente GeoJSON local opcional (submodulo compatible)
+├── dist/
+│   ├── geojson/              # 32 GeoJSON generados
+│   ├── shapefiles/           # Cache de SHP oficiales
+│   ├── db_postal.sqlite
+│   └── db_geo.sqlite
 ├── docs/                     # Project documentation and notebook guidelines
 ├── scripts/                  # Utility scripts (checks and automation)
-├── src/                      # ETL modules (extract, transform, load, utils, main)
+├── src/                      # ETL, descarga SHP y conversion GeoJSON
 ├── tests/                    # Pytest test suite and fixtures
 ├── mkdocs.yml                # Documentation site configuration
 ├── pyproject.toml            # Project metadata + quality tool settings
@@ -194,17 +208,60 @@ pip install -r requirements-dev.txt
 python -m src.main
 ```
 
-Tambien puedes usar el entrypoint del proyecto:
+Si `GEOJSON_PATH` no esta definido, el pipeline descarga los SHP oficiales, genera los 32
+GeoJSON y usa esos archivos para construir `db_geo.sqlite`. Las descargas se conservan en cache
+para ejecuciones posteriores.
+
+Tambien puedes usar el entrypoint instalado:
 
 ```bash
 mexpost-etl
 ```
 
+### Generar solamente los GeoJSON
+
+```bash
+python -m src.geojson
+# o, con el paquete instalado:
+mexpost-geojson
+```
+
+La salida conserva el contrato consumido por `sepomex-db-generator` y la distribucion de
+`mexico-geojson`:
+
+```json
+{
+  "type": "FeatureCollection",
+  "name": "CP_01Ags",
+  "bbox": [-102.8741766, 21.6222665, -101.7789005, 22.4595897],
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"d_codigo": 20049},
+      "bbox": [-102.325, 21.89, -102.321, 21.893],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-102.325, 21.89],
+          [-102.321, 21.89],
+          [-102.321, 21.893],
+          [-102.325, 21.893],
+          [-102.325, 21.89]
+        ]]
+      }
+    }
+  ]
+}
+```
+
 Variables de entorno opcionales:
 
 - `SEPOMEX_URL`: reemplazo de la URL de origen.
-- `GEOJSON_PATH`: ruta al directorio local de GeoJSON.
 - `OUTPUT_DIR`: directorio de salida para las bases generadas.
+- `GEOJSON_PATH`: usa un directorio GeoJSON existente y omite la generacion desde SHP.
+- `GEOJSON_OUTPUT_DIR`: salida del comando independiente (por defecto `dist/geojson`).
+- `SHAPEFILE_CACHE_DIR`: cache de ZIP/SHP (por defecto `dist/shapefiles`).
+- `SEPOMEX_GEO_DATASET_URL`: reemplazo del endpoint CKAN oficial.
 
 ## Modelo de Datos para Busqueda
 
@@ -307,8 +364,11 @@ Consulta `CONTRIBUTING.md` antes de abrir un pull request.
 
 Este proyecto esta licenciado bajo BSD 3-Clause. Ver `LICENSE`.
 
-> Los datos originales de SEPOMEX estan sujetos a los terminos de uso de datos abiertos del
-> Gobierno de Mexico.
+Los archivos geograficos generados derivan del conjunto
+`Codigos postales por entidad federativa` de SEPOMEX/datos.gob.mx, publicado bajo
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Al
+redistribuirlos, conserva la atribucion a la fuente oficial. El catalogo postal puede estar
+sujeto ademas a los terminos publicados por Correos de Mexico.
 
 ## Palabras Clave SEO
 

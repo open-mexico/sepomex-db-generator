@@ -13,12 +13,16 @@ authors = [
 	{ name = "Open Mexico Contributors" }
 ]
 dependencies = [
-	"pandas>=2.2.0,<3.0.0"
+	"pandas>=2.2.0,<3.0.0",
+	"pyproj>=3.6.0,<4.0.0",
+	"pyshp>=2.3.0,<3.0.0",
+	"truststore>=0.10.0,<1.0.0"
 ]
 
 [project.optional-dependencies]
 dev = [
 	"mkdocs>=1.6.0",
+	"mkdocs-material>=9.5.0,<10.0.0",
 	"mkdocstrings[python]>=0.30.0",
 	"poethepoet>=0.32.0",
 	"pre-commit>=3.7.0",
@@ -29,6 +33,7 @@ dev = [
 
 [project.scripts]
 mexpost-etl = "src.main:main"
+mexpost-geojson = "src.geojson:main"
 
 [tool.ruff]
 line-length = 100

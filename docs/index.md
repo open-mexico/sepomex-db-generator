@@ -2,11 +2,19 @@
 
 ## Overview
 
-This project builds reproducible SQLite databases from SEPOMEX postal records and GeoJSON boundaries.
+This project downloads the official SEPOMEX postal catalog and state shapefiles, converts the
+geometries to WGS84 GeoJSON, and builds reproducible SQLite databases.
+
+## Outputs
+
+- `dist/geojson/`: 32 state-level FeatureCollections compatible with `mexico-geojson`.
+- `dist/db_postal.sqlite`: normalized postal lookup data.
+- `dist/db_geo.sqlite`: postal data enriched with GeoJSON, bounding boxes, and centroids.
 
 ## Modules
 
 - `src.extract`: data extraction from SEPOMEX source.
+- `src.geojson`: official SHP discovery, download, reprojection, and GeoJSON generation.
 - `src.transform`: schema normalization and data cleaning.
 - `src.load`: relational and geospatial SQLite loading.
 - `src.utils`: shared helper utilities.
